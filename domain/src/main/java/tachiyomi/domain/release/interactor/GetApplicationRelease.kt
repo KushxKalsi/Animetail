@@ -45,9 +45,13 @@ class GetApplicationRelease(
             val newSemVer = newVersion.split(".").map { it.toInt() }
             val oldSemVer = oldVersion.split(".").map { it.toInt() }
 
-            oldSemVer.mapIndexed { index, i ->
-                if (newSemVer[index] > i) {
+            oldSemVer.forEachIndexed { index, i ->
+                val remotePart = newSemVer.getOrNull(index) ?: 0
+                if (remotePart > i) {
                     return true
+                }
+                if (remotePart < i) {
+                    return false
                 }
             }
 
