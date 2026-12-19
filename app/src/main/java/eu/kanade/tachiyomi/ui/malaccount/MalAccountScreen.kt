@@ -530,12 +530,15 @@ private fun filterAndSortMalItems(
 
     return when (sortOption) {
         MalSortOption.UPDATED -> filtered.sortedByDescending { it.updatedAt }
+
         MalSortOption.TITLE -> filtered.sortedBy { it.title.lowercase() }
+
         MalSortOption.SCORE -> filtered.sortedWith(
             compareByDescending<MalListEntry> { it.score }
                 .thenByDescending { it.meanScore }
                 .thenBy { it.title.lowercase() },
         )
+
         MalSortOption.PROGRESS -> filtered.sortedWith(
             compareByDescending<MalListEntry> { it.progress }
                 .thenBy { it.title.lowercase() },
