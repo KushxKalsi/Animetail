@@ -931,4 +931,30 @@
     <string name="cast_device_type_dlna">DLNA</string>
     <string name="cast_device_type_fire_tv">Fire TV · %1$s</string>
     <string name="cast_device_type_samsung">Samsung · %1$s</string>
+    <!-- MAL Account Browser -->
+    <string name="label_mal_account">MyAnimeList Account</string>
+    <string name="mal_account_summary">Scroll your full MAL anime and manga lists</string>
+    <string name="mal_login_required">Log in to MyAnimeList to scroll your full account lists</string>
+    <string name="mal_login_action">Log in to MyAnimeList</string>
+    <string name="mal_tab_anime">Anime</string>
+    <string name="mal_tab_manga">Manga</string>
+    <string name="mal_status_all">All</string>
+    <string name="mal_status_watching">Watching</string>
+    <string name="mal_status_reading">Reading</string>
+    <string name="mal_status_completed">Completed</string>
+    <string name="mal_status_on_hold">On Hold</string>
+    <string name="mal_status_dropped">Dropped</string>
+    <string name="mal_status_plan_to_watch">Plan to Watch</string>
+    <string name="mal_status_plan_to_read">Plan to Read</string>
+    <string name="mal_in_library">In library</string>
+    <string name="mal_search_extensions">Search extensions</string>
+    <string name="mal_open_web">Open on MAL</string>
+    <string name="mal_loading_more">Loading more (%1$d loaded)…</string>
+    <string name="mal_total_loaded">%1$d entries</string>
+    <string name="mal_empty_list">No entries match your filter</string>
+    <string name="mal_sort_updated">Last updated</string>
+    <string name="mal_sort_title">Title</string>
+    <string name="mal_sort_score">Score</string>
+    <string name="mal_sort_progress">Progress</string>
+    <string name="mal_retry">Retry</string>
 </resources>

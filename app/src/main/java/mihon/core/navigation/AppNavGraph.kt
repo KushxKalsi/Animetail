@@ -82,6 +82,7 @@ import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryTab
 import eu.kanade.tachiyomi.ui.libraryupdateerror.LibraryUpdateErrorsScreen
+import eu.kanade.tachiyomi.ui.malaccount.MalAccountScreen
 import eu.kanade.tachiyomi.ui.more.NetworkStreamScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
@@ -290,6 +291,9 @@ fun EntryProviderScope<NavKey>.appEntries() {
     }
     entry<LibraryUpdateErrorsRoute> {
         LibraryUpdateErrorsScreen()
+    }
+    entry<MalAccountRoute> {
+        MalAccountScreen()
     }
     entry<StorageRoute> {
         StorageTab()

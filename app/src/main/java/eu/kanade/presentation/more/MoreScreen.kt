@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.CloudOff
@@ -53,6 +54,7 @@ fun MoreScreen(
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
+    onClickMalAccount: () -> Unit,
     onClickLibraryUpdateErrors: () -> Unit,
     onClickNetworkStream: () -> Unit,
     onClickStorage: () -> Unit,
@@ -155,6 +157,14 @@ fun MoreScreen(
                     title = stringResource(MR.strings.label_stats),
                     icon = MaterialSymbols.Rounded.QueryStats,
                     onPreferenceClick = onClickStats,
+                )
+            }
+            item {
+                TextPreferenceWidget(
+                    title = stringResource(TLMR.strings.label_mal_account),
+                    subtitle = stringResource(TLMR.strings.mal_account_summary),
+                    icon = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
+                    onPreferenceClick = onClickMalAccount,
                 )
             }
             item {

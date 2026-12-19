@@ -20,6 +20,8 @@ import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALMangaMetadata
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALSearchResult
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUser
+import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUserAnimeListResult
+import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUserMangaListResult
 import eu.kanade.tachiyomi.network.DELETE
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.HttpException
@@ -370,6 +372,58 @@ class MyAnimeListApi(
         }
     }
 
+    suspend fun getUserMangaListPage(
+        offset: Int = 0,
+        sort: String = "list_updated_at",
+    ): MALUserMangaListResult {
+        return withIOContext {
+            val urlBuilder = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()
+                .appendQueryParameter("fields", USER_LIST_FIELDS_MANGA)
+                .appendQueryParameter("limit", USER_LIST_PAGE_SIZE.toString())
+                .appendQueryParameter("sort", sort)
+                .appendQueryParameter("nsfw", "true")
+            if (offset > 0) {
+                urlBuilder.appendQueryParameter("offset", offset.toString())
+            }
+
+            val request = Request.Builder()
+                .url(urlBuilder.build().toString())
+                .get()
+                .build()
+            with(json) {
+                authClient.newCall(request)
+                    .awaitSuccess()
+                    .parseAs()
+            }
+        }
+    }
+
+    suspend fun getUserAnimeListPage(
+        offset: Int = 0,
+        sort: String = "list_updated_at",
+    ): MALUserAnimeListResult {
+        return withIOContext {
+            val urlBuilder = "$BASE_API_URL/users/@me/animelist".toUri().buildUpon()
+                .appendQueryParameter("fields", USER_LIST_FIELDS_ANIME)
+                .appendQueryParameter("limit", USER_LIST_PAGE_SIZE.toString())
+                .appendQueryParameter("sort", sort)
+                .appendQueryParameter("nsfw", "true")
+            if (offset > 0) {
+                urlBuilder.appendQueryParameter("offset", offset.toString())
+            }
+
+            val request = Request.Builder()
+                .url(urlBuilder.build().toString())
+                .get()
+                .build()
+            with(json) {
+                authClient.newCall(request)
+                    .awaitSuccess()
+                    .parseAs()
+            }
+        }
+    }
+
     private suspend fun getListPage(offset: Int): MALSearchResult {
         return withIOContext {
             val urlBuilder = "$BASE_API_URL/users/@me/mangalist".toUri().buildUpon()
@@ -500,8 +554,15 @@ class MyAnimeListApi(
             "id,title,synopsis,num_chapters,mean,main_picture,status,media_type,start_date,authors{first_name,last_name}"
         private const val SEARCH_FIELDS_ANIME =
             "id,title,synopsis,num_episodes,mean,main_picture,status,media_type,start_date,studios"
+        private const val USER_LIST_FIELDS_MANGA =
+            "id,title,num_chapters,mean,main_picture,status,media_type,start_date," +
+                "list_status{status,score,num_chapters_read,is_rereading,updated_at}"
+        private const val USER_LIST_FIELDS_ANIME =
+            "id,title,num_episodes,mean,main_picture,status,media_type,start_date," +
+                "list_status{status,score,num_episodes_watched,is_rewatching,updated_at}"
 
         private const val LIST_PAGINATION_AMOUNT = 250
+        private const val USER_LIST_PAGE_SIZE = 500
 
         private var codeVerifier: String = ""
 

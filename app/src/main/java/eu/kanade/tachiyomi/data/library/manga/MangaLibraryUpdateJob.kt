@@ -38,8 +38,12 @@ import eu.kanade.tachiyomi.data.library.UpdatingEntries
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.track.TrackStatus
+import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.UnmeteredSource
+import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.util.storage.getUriCompat
@@ -53,6 +57,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
@@ -98,6 +103,7 @@ import tachiyomi.domain.track.manga.interactor.GetMangaTracks
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
@@ -431,13 +437,21 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                 .map { mangaInSource ->
                     async {
                         semaphore.withPermit {
-                            mangaInSource.forEach { libraryManga ->
+                            val isUnmetered = mangaInSource.firstOrNull()?.let {
+                                sourceManager.get(it.manga.source) is UnmeteredSource
+                            } ?: false
+                            mangaInSource.forEachIndexed { index, libraryManga ->
                                 val manga = libraryManga.manga
                                 ensureActive()
 
                                 // Don't continue to update if manga is not in library
                                 if (getManga.await(manga.id)?.favorite != true) {
-                                    return@forEach
+                                    return@forEachIndexed
+                                }
+
+                                // Pace consecutive requests per source to reduce rate-limiting during bulk updates
+                                if (index > 0 && !isUnmetered) {
+                                    delay(PER_SOURCE_REQUEST_DELAY_MS)
                                 }
 
                                 withUpdateNotification(currentlyUpdatingManga, progressCount, manga) {
@@ -457,6 +471,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
                                             // Convert to the manga that contains new chapters
                                             newUpdates.add(manga to newChapters.toTypedArray())
                                         }
+                                    } catch (e: CancellationException) {
+                                        throw e
                                     } catch (e: Throwable) {
                                         val errorMessage = when (e) {
                                             is NoChaptersException -> context.stringResource(
@@ -577,13 +593,9 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
     private suspend fun updateManga(manga: Manga, fetchWindow: Pair<Long, Long>): List<Chapter> {
         val source = sourceManager.getOrStub(manga.source)
         val currentChapters = getChaptersByMangaId.await(manga.id).map { it.toSChapter() }
+        val fetchDetails = libraryPreferences.autoUpdateMetadata.get()
 
-        val mangaUpdate = source.getMangaUpdate(
-            manga = manga.toSManga(),
-            chapters = currentChapters,
-            fetchDetails = libraryPreferences.autoUpdateMetadata.get(),
-            fetchChapters = true,
-        )
+        val mangaUpdate = fetchMangaUpdateWithRetry(source, manga, currentChapters, fetchDetails)
 
         updateManga.awaitUpdateFromSource(manga, mangaUpdate.manga, manualFetch = false, coverCache)
 
@@ -592,6 +604,36 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
         val dbManga = getManga.await(manga.id)?.takeIf { it.favorite } ?: return emptyList()
 
         return syncChaptersWithSource.await(mangaUpdate.chapters, dbManga, source, false, fetchWindow)
+    }
+
+    private suspend fun fetchMangaUpdateWithRetry(
+        source: MangaSource,
+        manga: Manga,
+        currentChapters: List<SChapter>,
+        fetchDetails: Boolean,
+    ): SMangaUpdate = try {
+        source.getMangaUpdate(
+            manga = manga.toSManga(),
+            chapters = currentChapters,
+            fetchDetails = fetchDetails,
+            fetchChapters = true,
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        val isCloudflare = e.message?.contains("Cloudflare", ignoreCase = true) == true
+        val isTransientHttp = e is HttpException && (e.code == 429 || e.code >= 500)
+        val isTransientNetwork = e is IOException && !isCloudflare
+        if (!isTransientHttp && !isTransientNetwork) {
+            throw e
+        }
+        delay(TRANSIENT_RETRY_DELAY_MS)
+        source.getMangaUpdate(
+            manga = manga.toSManga(),
+            chapters = currentChapters,
+            fetchDetails = false,
+            fetchChapters = true,
+        )
     }
 
     private fun showProgress(
@@ -665,6 +707,8 @@ class MangaLibraryUpdateJob(private val context: Context, workerParams: WorkerPa
 
         private const val ERROR_LOG_HELP_URL = "https://aniyomi.org/help/guides/troubleshooting"
         private const val MANGA_PER_SOURCE_QUEUE_WARNING_THRESHOLD = 60
+        private const val PER_SOURCE_REQUEST_DELAY_MS = 250L
+        private const val TRANSIENT_RETRY_DELAY_MS = 1500L
 
         /**
          * Key for category to update.

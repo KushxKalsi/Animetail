@@ -19,6 +19,8 @@ import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackAnimeMetadata
 import eu.kanade.tachiyomi.data.track.model.TrackMangaMetadata
 import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALOAuth
+import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUserAnimeListResult
+import eu.kanade.tachiyomi.data.track.myanimelist.dto.MALUserMangaListResult
 import kotlinx.serialization.json.Json
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -281,6 +283,20 @@ class MyAnimeList(
     }
     override suspend fun getAnimeMetadata(track: DomainAnimeTrack): TrackAnimeMetadata? {
         return api.getAnimeMetadata(track)
+    }
+
+    suspend fun getUserAnimeListPage(
+        offset: Int = 0,
+        sort: String = "list_updated_at",
+    ): MALUserAnimeListResult {
+        return api.getUserAnimeListPage(offset, sort)
+    }
+
+    suspend fun getUserMangaListPage(
+        offset: Int = 0,
+        sort: String = "list_updated_at",
+    ): MALUserMangaListResult {
+        return api.getUserMangaListPage(offset, sort)
     }
 
     fun getIfAuthExpired(): Boolean {
