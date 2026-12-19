@@ -120,7 +120,7 @@ class MalAccountViewModel(
         sortOptionFlow,
         searchQueryFlow,
     ) { loggedIn, media, status, sort, query ->
-        Tuple5(loggedIn, media, status, sort, query)
+        MalFilterSnapshot(loggedIn, media, status, sort, query)
     }.combine(animeFeedFlow) { base, anime ->
         Pair(base, anime)
     }.combine(mangaFeedFlow) { (base, anime), manga ->
@@ -285,13 +285,13 @@ class MalAccountViewModel(
     }
 }
 
-private data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E) {
-    operator fun component1() = a
-    operator fun component2() = b
-    operator fun component3() = c
-    operator fun component4() = d
-    operator fun component5() = e
-}
+private data class MalFilterSnapshot(
+    val loggedIn: Boolean,
+    val media: MalMediaType,
+    val status: String?,
+    val sort: MalSortOption,
+    val query: String?,
+)
 
 private data class Quad4<A, B, C, D>(val base: A, val anime: B, val manga: C, val animeMap: D)
 
