@@ -86,12 +86,12 @@ class MalAccountViewModel(
 
     private val mal = trackerManager.myAnimeList
 
-    private val _selectedMedia = MutableStateFlow(MalMediaType.ANIME)
-    private val _selectedStatus = MutableStateFlow<String?>(null)
-    private val _sortOption = MutableStateFlow(MalSortOption.UPDATED)
-    private val _searchQuery = MutableStateFlow<String?>(null)
-    private val _animeFeed = MutableStateFlow(MalMediaFeedState())
-    private val _mangaFeed = MutableStateFlow(MalMediaFeedState())
+    private val selectedMediaFlow = MutableStateFlow(MalMediaType.ANIME)
+    private val selectedStatusFlow = MutableStateFlow<String?>(null)
+    private val sortOptionFlow = MutableStateFlow(MalSortOption.UPDATED)
+    private val searchQueryFlow = MutableStateFlow<String?>(null)
+    private val animeFeedFlow = MutableStateFlow(MalMediaFeedState())
+    private val mangaFeedFlow = MutableStateFlow(MalMediaFeedState())
 
     private val animeLibraryMap = getLibraryAnime.subscribe()
         .map { rows ->
@@ -115,15 +115,15 @@ class MalAccountViewModel(
 
     val state: StateFlow<MalAccountUiState> = combine(
         mal.isLoggedInFlow.distinctUntilChanged(),
-        _selectedMedia,
-        _selectedStatus,
-        _sortOption,
-        _searchQuery,
+        selectedMediaFlow,
+        selectedStatusFlow,
+        sortOptionFlow,
+        searchQueryFlow,
     ) { loggedIn, media, status, sort, query ->
         Tuple5(loggedIn, media, status, sort, query)
-    }.combine(_animeFeed) { base, anime ->
+    }.combine(animeFeedFlow) { base, anime ->
         Pair(base, anime)
-    }.combine(_mangaFeed) { (base, anime), manga ->
+    }.combine(mangaFeedFlow) { (base, anime), manga ->
         Triple(base, anime, manga)
     }.combine(animeLibraryMap) { (base, anime, manga), animeMap ->
         Quad4(base, anime, manga, animeMap)
@@ -168,40 +168,40 @@ class MalAccountViewModel(
                 } else {
                     animeLoadJob?.cancel()
                     mangaLoadJob?.cancel()
-                    _animeFeed.value = MalMediaFeedState()
-                    _mangaFeed.value = MalMediaFeedState()
+                    animeFeedFlow.value = MalMediaFeedState()
+                    mangaFeedFlow.value = MalMediaFeedState()
                 }
             }
             .launchIn(viewModelScope)
     }
 
     fun selectMedia(type: MalMediaType) {
-        if (_selectedMedia.value == type) return
-        _selectedMedia.value = type
-        _selectedStatus.value = null
+        if (selectedMediaFlow.value == type) return
+        selectedMediaFlow.value = type
+        selectedStatusFlow.value = null
         if (mal.isLoggedIn) {
             when (type) {
-                MalMediaType.ANIME -> if (!_animeFeed.value.hasLoadedOnce) loadAnimeList(force = false)
-                MalMediaType.MANGA -> if (!_mangaFeed.value.hasLoadedOnce) loadMangaList(force = false)
+                MalMediaType.ANIME -> if (!animeFeedFlow.value.hasLoadedOnce) loadAnimeList(force = false)
+                MalMediaType.MANGA -> if (!mangaFeedFlow.value.hasLoadedOnce) loadMangaList(force = false)
             }
         }
     }
 
     fun selectStatus(status: String?) {
-        _selectedStatus.value = status
+        selectedStatusFlow.value = status
     }
 
     fun selectSort(option: MalSortOption) {
-        _sortOption.value = option
+        sortOptionFlow.value = option
     }
 
     fun updateSearchQuery(query: String?) {
-        _searchQuery.value = query
+        searchQueryFlow.value = query
     }
 
     fun refreshActive() {
         if (!mal.isLoggedIn) return
-        when (_selectedMedia.value) {
+        when (selectedMediaFlow.value) {
             MalMediaType.ANIME -> loadAnimeList(force = true)
             MalMediaType.MANGA -> loadMangaList(force = true)
         }
@@ -210,7 +210,7 @@ class MalAccountViewModel(
     private fun loadAnimeList(force: Boolean) {
         animeLoadJob = launchPagedFeed(
             existingJob = animeLoadJob,
-            feed = _animeFeed,
+            feed = animeFeedFlow,
             force = force,
             errorFallback = "Failed to load MAL anime list",
             fetchPage = { offset ->
@@ -223,7 +223,7 @@ class MalAccountViewModel(
     private fun loadMangaList(force: Boolean) {
         mangaLoadJob = launchPagedFeed(
             existingJob = mangaLoadJob,
-            feed = _mangaFeed,
+            feed = mangaFeedFlow,
             force = force,
             errorFallback = "Failed to load MAL manga list",
             fetchPage = { offset ->
