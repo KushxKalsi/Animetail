@@ -31,6 +31,8 @@ android {
         versionCode = 148
         versionName = "0.21.4.1"
 
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
         buildConfigField("Long", "DISCORD_APP_ID", "1173423931865170070L")
 
@@ -65,6 +67,8 @@ android {
             isPseudoLocalesEnabled = true
         }
         val release = getByName("release") {
+            applicationIdSuffix = ".custom"
+            manifestPlaceholders["appLabel"] = "@string/app_name_custom"
             isMinifyEnabled = true
             isShrinkResources = true
 
@@ -77,6 +81,7 @@ android {
             initWith(release)
 
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "@string/app_name"
 
             signingConfig = debug.signingConfig
 
@@ -89,6 +94,7 @@ android {
             isProfileable = true
             versionNameSuffix = "-benchmark"
             applicationIdSuffix = ".benchmark"
+            manifestPlaceholders["appLabel"] = "@string/app_name"
 
             signingConfig = debug.signingConfig
 
